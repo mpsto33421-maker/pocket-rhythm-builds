@@ -1,4 +1,4 @@
-name: poCAT Rhythm iOS device build
+name: PoCAT Rhythm iOS device build
 on:
   workflow_dispatch:
 permissions:
@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          printf '%s\n' '<!doctype html><html><head><title>poCAT Rhythm</title></head><body></body></html>' > dist/index.html
+          printf '%s\n' '<!doctype html><html><head><title>PoCAT Rhythm</title></head><body></body></html>' > dist/index.html
           cd mobile
           npm ci --no-audit --no-fund --ignore-scripts
           npx --no-install cap add ios --packagemanager SPM
@@ -38,7 +38,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
           test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
-          test "$(plutil -extract CFBundleDisplayName raw "$product/Info.plist")" = "poCAT Rhythm"
+          test "$(plutil -extract CFBundleDisplayName raw "$product/Info.plist")" = "PoCAT Rhythm"
           xcrun lipo "$product/App" -verify_arch arm64
           xcrun vtool -show-build "$product/App"
           grep -q 'HapticsPlugin' "$product/capacitor.config.json"

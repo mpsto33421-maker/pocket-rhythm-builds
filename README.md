@@ -1,4 +1,4 @@
-# poCAT Rhythm
+# PoCAT Rhythm
 
 [테스트 빌드 다운로드](https://github.com/mpsto33421-maker/pocket-rhythm-builds/releases)
 
