@@ -1,0 +1,53 @@
+name: Pocket Rhythm iOS device build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare Capacitor shell with native haptics
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          printf '%s\n' '<!doctype html><html><head><title>Pocket Rhythm</title></head><body></body></html>' > dist/index.html
+          cd mobile
+          npm ci --no-audit --no-fund --ignore-scripts
+          npx --no-install cap add ios --packagemanager SPM
+          node configure-ios.mjs
+          grep -Fq 'session.setCategory(.playback' ios/App/App/CapacitorView.swift
+          grep -Fq 'navigator.audioSession' ios/App/App/CapacitorView.swift
+          grep -q 'HapticsPlugin' ios/App/App/capacitor.config.json
+          grep -q 'CapacitorHaptics' ios/App/CapApp-SPM/Package.swift
+      - name: Compile Release for physical iPhones
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
+            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=1 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
+          test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
+          xcrun lipo "$product/App" -verify_arch arm64
+          xcrun vtool -show-build "$product/App"
+          grep -q 'HapticsPlugin' "$product/capacitor.config.json"
+          mkdir Payload
+          /usr/bin/ditto "$product" Payload/App.app
+          /usr/bin/ditto -c -k --keepParent --norsrc Payload native-ios.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-device-shell
+          path: native-ios.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

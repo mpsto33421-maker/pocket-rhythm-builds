@@ -1,0 +1,23 @@
+{
+  "name": "pocket-rhythm-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sync": "node sync.mjs ios android",
+    "ios": "node sync.mjs ios",
+    "android": "node sync.mjs android",
+    "test": "node ../verify-haptics.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}
