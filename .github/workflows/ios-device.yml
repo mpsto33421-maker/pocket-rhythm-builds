@@ -1,11 +1,11 @@
-name: Pocket Rhythm iOS device build
+name: poCAT Rhythm iOS device build
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          printf '%s\n' '<!doctype html><html><head><title>Pocket Rhythm</title></head><body></body></html>' > dist/index.html
+          printf '%s\n' '<!doctype html><html><head><title>poCAT Rhythm</title></head><body></body></html>' > dist/index.html
           cd mobile
           npm ci --no-audit --no-fund --ignore-scripts
           npx --no-install cap add ios --packagemanager SPM
@@ -34,10 +34,11 @@ jobs:
           xcodebuild -version
           xcodebuild -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
-            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=2 \
+            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=3 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
           test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
+          test "$(plutil -extract CFBundleDisplayName raw "$product/Info.plist")" = "poCAT Rhythm"
           xcrun lipo "$product/App" -verify_arch arm64
           xcrun vtool -show-build "$product/App"
           grep -q 'HapticsPlugin' "$product/capacitor.config.json"

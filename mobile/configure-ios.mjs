@@ -44,7 +44,7 @@ private final class PocketRhythmViewController: CAPBridgeViewController {
             try session.setCategory(.playback, mode: .default)
             try session.setActive(true)
         } catch {
-            NSLog("Pocket Rhythm audio session failed: %@", error.localizedDescription)
+            NSLog("poCAT Rhythm audio session failed: %@", error.localizedDescription)
         }
     }
 }`;
