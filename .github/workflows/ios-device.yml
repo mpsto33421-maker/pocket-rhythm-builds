@@ -34,7 +34,7 @@ jobs:
           xcodebuild -version
           xcodebuild -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
-            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=1 \
+            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=2 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
           test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
@@ -51,3 +51,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+      - name: Check local MP3 and WAV decoding in iPhone WebKit
+        timeout-minutes: 7
+        run: bash mobile/test-ios-audio.sh

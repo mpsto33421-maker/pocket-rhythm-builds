@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Audio probe</title></head>
+<body>
+<script src="audio-loader.js"></script>
+<script>
+(async()=>{
+  const result={protocol:location.protocol,ok:false};
+  try{
+    const context=new OfflineAudioContext(2,48000,48000);
+    for(const ext of ['mp3','wav']){
+      const path='audio/test.'+ext;
+      try{
+        const response=await fetch(path);
+        result[ext+'Plain']=[response.status,response.ok,(await response.arrayBuffer()).byteLength];
+      }catch(e){result[ext+'Plain']=String(e)}
+      try{
+        const response=await fetch(path,{headers:{Range:'bytes=0-'}});
+        result[ext+'Range']=[response.status,response.ok,(await response.arrayBuffer()).byteLength];
+      }catch(e){result[ext+'Range']=String(e)}
+    }
+    const [bed,bank,fx]=await Promise.all(['test.mp3?v=relay1','test.mp3','test.wav']
+      .map(file=>loadGameAudio(context,'audio/'+file)));
+    result.seconds=[bed.duration,bank.duration,fx.duration];
+    result.ok=bed.duration>47&&bank.duration===bed.duration&&fx.duration>.49;
+  }catch(e){result.error=String(e)}
+  window.webkit.messageHandlers.probe.postMessage(JSON.stringify(result));
+})();
+</script>
+</body></html>
