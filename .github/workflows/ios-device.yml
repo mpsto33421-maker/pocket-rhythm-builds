@@ -1,11 +1,20 @@
 name: PoCAT Rhythm iOS device build
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Xcode runner
+        type: choice
+        required: true
+        default: macos-26
+        options:
+          - macos-26
+          - macos-26-intel
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,6 +33,10 @@ jobs:
           npm ci --no-audit --no-fund --ignore-scripts
           npx --no-install cap add ios --packagemanager SPM
           node configure-ios.mjs
+          icon_dir=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          icon_name=$(plutil -extract images.0.filename raw "$icon_dir/Contents.json")
+          cp icons/PoCAT.png "$icon_dir/$icon_name"
+          sips -g pixelWidth -g pixelHeight -g hasAlpha "$icon_dir/$icon_name"
           grep -Fq 'session.setCategory(.playback' ios/App/App/CapacitorView.swift
           grep -Fq 'navigator.audioSession' ios/App/App/CapacitorView.swift
           grep -q 'HapticsPlugin' ios/App/App/capacitor.config.json
@@ -34,11 +47,14 @@ jobs:
           xcodebuild -version
           xcodebuild -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
-            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=3 \
+            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=5 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
           test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
           test "$(plutil -extract CFBundleDisplayName raw "$product/Info.plist")" = "PoCAT Rhythm"
+          test "$(plutil -extract CFBundleVersion raw "$product/Info.plist")" = "5"
+          test -s "$product/Assets.car"
+          plutil -extract CFBundleIcons.CFBundlePrimaryIcon xml1 -o - "$product/Info.plist"
           xcrun lipo "$product/App" -verify_arch arm64
           xcrun vtool -show-build "$product/App"
           grep -q 'HapticsPlugin' "$product/capacitor.config.json"
