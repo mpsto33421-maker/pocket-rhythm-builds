@@ -6,10 +6,9 @@ on:
         description: Xcode runner
         type: choice
         required: true
-        default: macos-26
+        default: xcode-27
         options:
-          - macos-26
-          - macos-26-intel
+          - xcode-27
 permissions:
   contents: read
 jobs:
@@ -24,6 +23,17 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Select an SDK with iPhone Duo support
+        run: |
+          set -euo pipefail
+          if [[ -d /Applications/Xcode_27.2.app ]]; then
+            export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iPhoneOS SDK $sdk"
+          python3 -c 'import sys; assert tuple(map(int,sys.argv[1].split(".")[:2])) >= (27,1)' "$sdk"
       - name: Prepare Capacitor shell with native haptics
         run: |
           set -euo pipefail
@@ -39,6 +49,9 @@ jobs:
           sips -g pixelWidth -g pixelHeight -g hasAlpha "$icon_dir/$icon_name"
           grep -Fq 'session.setCategory(.playback' ios/App/App/CapacitorView.swift
           grep -Fq 'navigator.audioSession' ios/App/App/CapacitorView.swift
+          grep -Fq 'reservedRegions(kind: .occlusion)' ios/App/App/CapacitorView.swift
+          grep -Fq '.persistentSystemOverlays(.hidden)' ios/App/App/App.swift
+          grep -Fq '.statusBarHidden(true)' ios/App/App/App.swift
           grep -q 'HapticsPlugin' ios/App/App/capacitor.config.json
           grep -q 'CapacitorHaptics' ios/App/CapApp-SPM/Package.swift
       - name: Compile Release for physical iPhones
@@ -47,12 +60,14 @@ jobs:
           xcodebuild -version
           xcodebuild -quiet -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ios" \
-            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=5 \
+            MARKETING_VERSION=0.1.0 CURRENT_PROJECT_VERSION=6 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           product="$RUNNER_TEMP/ios/Build/Products/Release-iphoneos/App.app"
           test "$(plutil -extract CFBundleIdentifier raw "$product/Info.plist")" = "com.pocketrhythm.game"
           test "$(plutil -extract CFBundleDisplayName raw "$product/Info.plist")" = "PoCAT Rhythm"
-          test "$(plutil -extract CFBundleVersion raw "$product/Info.plist")" = "5"
+          test "$(plutil -extract CFBundleVersion raw "$product/Info.plist")" = "6"
+          test "$(plutil -extract UIStatusBarHidden raw "$product/Info.plist")" = "true"
+          test "$(plutil -extract plugins.SystemBars.hidden raw "$product/capacitor.config.json")" = "true"
           test -s "$product/Assets.car"
           plutil -extract CFBundleIcons.CFBundlePrimaryIcon xml1 -o - "$product/Info.plist"
           xcrun lipo "$product/App" -verify_arch arm64
